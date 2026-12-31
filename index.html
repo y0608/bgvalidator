@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BG Валидатор: ЕГН, ЛНЧ, ЕИК и IBAN</title>
+  <meta name="description" content="Проверка, декодиране и генериране на тестови ЕГН, ЛНЧ, ЕИК/БУЛСТАТ и български IBAN. Всичко работи локално в браузъра.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <p class="eyebrow">100% в браузъра · без сървър · без следене</p>
+    <h1>Проверка на <span>ЕГН, ЛНЧ, ЕИК и IBAN</span></h1>
+    <p class="lead">
+      Поставете номер за проверка и декодиране или генерирайте валидни <strong>измислени</strong> данни за тестване.
+      Нито една цифра не напуска компютъра ви.
+    </p>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist" aria-label="Режим">
+      <button role="tab" id="tab-check" data-tab="check" aria-selected="true">Проверка</button>
+      <button role="tab" id="tab-gen" data-tab="gen" aria-selected="false">Тестови данни</button>
+      <button role="tab" id="tab-algo" data-tab="algo" aria-selected="false">Алгоритми</button>
+    </div>
+
+    <section id="panel-check" role="tabpanel" aria-labelledby="tab-check">
+      <label class="field-label" for="input-id">Въведете ЕГН, ЛНЧ, ЕИК (9/13) или BG IBAN</label>
+      <div class="input-row">
+        <input id="input-id" type="text" placeholder="напр. 7501010010, 123456789 или BG80 BNBG 9661 1020 3456 78" autocomplete="off" spellcheck="false" autofocus>
+        <button id="btn-clear" type="button" class="btn">Изчисти</button>
+      </div>
+      <div class="quick-examples">
+        <span>Примери:</span>
+        <button type="button" class="chip" data-sample-type="egn">ЕГН</button>
+        <button type="button" class="chip" data-sample-type="lnch">ЛНЧ</button>
+        <button type="button" class="chip" data-sample-type="eik9">ЕИК (9)</button>
+        <button type="button" class="chip" data-sample-type="eik13">ЕИК (13)</button>
+        <button type="button" class="chip" data-sample-type="iban">BG IBAN</button>
+      </div>
+      <div id="check-results" class="results" aria-live="polite"></div>
+    </section>
+
+    <section id="panel-gen" role="tabpanel" aria-labelledby="tab-gen" hidden>
+      <p class="note">
+        Генерираните номера са <strong>напълно измислени</strong> и са само с валидна контролна цифра за софтуерни тестове, QA и демонстрации.
+      </p>
+      <form id="gen-form" class="gen-form">
+        <div class="grid-2">
+          <label>
+            <span>Вид идентификатор</span>
+            <select id="gen-type">
+              <option value="egn">ЕГН (10 цифри)</option>
+              <option value="lnch">ЛНЧ (10 цифри)</option>
+              <option value="eik9">ЕИК (9 цифри)</option>
+              <option value="eik13">ЕИК клон (13 цифри)</option>
+              <option value="iban">BG IBAN (22 знака)</option>
+            </select>
+          </label>
+          <label>
+            <span>Брой</span>
+            <select id="gen-count">
+              <option value="1">1</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+              <option value="25">25</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="egn-options" class="grid-3">
+          <label>
+            <span>Пол</span>
+            <select id="gen-gender">
+              <option value="any">Произволен</option>
+              <option value="male">Мъж</option>
+              <option value="female">Жена</option>
+            </select>
+          </label>
+          <label>
+            <span>Област</span>
+            <select id="gen-region">
+              <option value="-1">Произволна</option>
+            </select>
+          </label>
+          <label>
+            <span>Година (от–до)</span>
+            <div class="year-range">
+              <input id="gen-ymin" type="number" min="1800" max="2099" value="1965">
+              <input id="gen-ymax" type="number" min="1800" max="2099" value="2005">
+            </div>
+          </label>
+        </div>
+
+        <div id="iban-options" hidden>
+          <label>
+            <span>Банка</span>
+            <select id="gen-bank">
+              <option value="">Произволна банка</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Генерирай</button>
+          <button id="btn-copy-all" type="button" class="btn" disabled>Копирай всички</button>
+          <button id="btn-dl-json" type="button" class="btn" disabled>Свали JSON</button>
+          <button id="btn-dl-csv" type="button" class="btn" disabled>Свали CSV</button>
+        </div>
+      </form>
+      <ul id="gen-list" class="gen-list"></ul>
+    </section>
+
+    <section id="panel-algo" role="tabpanel" aria-labelledby="tab-algo" hidden>
+      <div class="algo-grid">
+        <article class="card">
+          <h2>ЕГН (10 цифри)</h2>
+          <p><code>YYMMDDGGGC</code> — година, месец (+20 за 1800–1899, +40 за 2000–2099), ден, пореден номер и област (четна 9-та цифра = мъж, нечетна = жена), контролна цифра.</p>
+          <p>Тегла: <code>2, 4, 8, 5, 10, 9, 7, 3, 6</code>. Контролна цифра = <code>сума mod 11</code> (при 10 → 0).</p>
+        </article>
+        <article class="card">
+          <h2>ЛНЧ (10 цифри)</h2>
+          <p>Личен номер на чужденец. Няма вградена дата или пол.</p>
+          <p>Тегла: <code>21, 19, 17, 13, 11, 9, 7, 3, 1</code>. Контролна цифра = <code>сума mod 10</code>.</p>
+        </article>
+        <article class="card">
+          <h2>ЕИК / БУЛСТАТ (9 и 13 цифри)</h2>
+          <p>За 9 цифри: тегла <code>1..8</code>, <code>mod 11</code>; при остатък 10 се смята с <code>3..10</code> (ако пак е 10 → 0).</p>
+          <p>За 13 цифри (клон): първите 9 са валиден ЕИК, следват 3 цифри за клон и 13-та контролна цифра с тегла <code>2, 7, 3, 5</code> (или <code>4, 9, 5, 7</code>) върху позиции 9–12.</p>
+        </article>
+        <article class="card">
+          <h2>Български IBAN (22 знака)</h2>
+          <p>Формат: <code>BG</code> + 2 контролни цифри + 4-буквен банков код + 4-цифрен клон + 2-цифрен тип сметка + 8 знака номер.</p>
+          <p>Проверка по ISO 13616: първите 4 знака се местят в края, буквите A–Z стават 10–35, остатъкът при делене на 97 трябва да е <code>1</code>.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p class="disclaimer">
+      Всички генерирани номера са създадени <strong>напълно случайно</strong> единствено с валидна контролна цифра за софтуерни тестове и обучение.
+      Всяко съвпадение с реални физически лица, фирми или банкови сметки е случайно. Не използвайте генерирани данни за незаконни цели или представяне за действителна самоличност.
+    </p>
+    <p>Отворен код (<a href="LICENSE">GNU AGPL 3.0</a>). Без сървър, бисквитки и външни заявки. © 2026 <a href="https://yivanov.com">Yoan Ivanov</a>.</p>
+  </footer>
+</body>
+</html>
